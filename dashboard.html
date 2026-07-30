@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enquiries Dashboard – Instavalue SMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #0ea5e9;
+    --primary-light: #e0f2fe;
+    --primary-dark: #0369a1;
+    --accent: #06b6d4;
+    --green: #10b981;
+    --green-light: #d1fae5;
+    --orange: #f59e0b;
+    --orange-light: #fef3c7;
+    --purple: #8b5cf6;
+    --red: #ef4444;
+    --red-light: #fee2e2;
+    --bg: #f0f9ff;
+    --bg2: #e0f2fe;
+    --card-bg: #ffffff;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --text-light: #94a3b8;
+    --border: #bae6fd;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 4px 24px rgba(14,165,233,0.08);
+    --sidebar-w: 240px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+  }
+  .font-display { font-family: 'Sora', sans-serif; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w);
+    background: linear-gradient(180deg, #0c4a6e 0%, #0369a1 100%);
+    color: white; display: flex; flex-direction: column;
+    padding: 24px 16px; z-index: 1000; transition: transform 0.3s;
+  }
+  .sidebar-logo { display: flex; align-items: center; gap: 10px; font-family: 'Sora', sans-serif; font-weight: 700; font-size: 1.15rem; padding: 0 8px 24px; }
+  .sidebar-logo-icon { width: 34px; height: 34px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .sidebar-logo-icon svg { width: 18px; height: 18px; fill: white; }
+  .sidebar-logo span { color: #a5f3fc; }
+
+  .sidebar-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .sidebar-link {
+    display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px;
+    color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.9rem; font-weight: 500;
+    cursor: pointer; border: none; background: transparent; width: 100%; text-align: left;
+    transition: all 0.2s;
+  }
+  .sidebar-link .ic { font-size: 1.05rem; width: 20px; text-align: center; }
+  .sidebar-link:hover { background: rgba(255,255,255,0.08); color: white; }
+  .sidebar-link.active { background: rgba(255,255,255,0.15); color: white; box-shadow: inset 3px 0 0 #38bdf8; }
+
+  .sidebar-footer { border-top: 1px solid rgba(255,255,255,0.15); padding-top: 16px; margin-top: 12px; }
+  .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 8px; }
+  .sidebar-user-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #38bdf8, #0ea5e9); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+  .sidebar-user-name { font-size: 0.85rem; font-weight: 600; color: white; }
+  .sidebar-user-role { font-size: 0.72rem; color: rgba(255,255,255,0.6); }
+
+  /* ── MAIN CONTENT ── */
+  .main {
+    margin-left: var(--sidebar-w);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+  .topbar {
+    background: white; border-bottom: 1px solid var(--border);
+    padding: 16px 32px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 900;
+  }
+  .topbar h1 { font-size: 1.25rem; font-weight: 700; margin: 0; }
+  .topbar-sub { font-size: 0.82rem; color: var(--text-muted); }
+  .btn-refresh { border: 1.5px solid var(--border); background: white; border-radius: 9px; padding: 8px 16px; font-size: 0.85rem; font-weight: 600; color: var(--primary-dark); }
+  .btn-refresh:hover { background: var(--primary-light); }
+
+  .content { padding: 28px 32px; flex: 1; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── KPI CARDS ── */
+  .kpi-card {
+    background: var(--card-bg); border: 1.5px solid var(--border); border-radius: var(--radius);
+    padding: 20px 22px; box-shadow: var(--shadow); height: 100%;
+  }
+  .kpi-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 12px; }
+  .kpi-value { font-family: 'Sora', sans-serif; font-size: 1.7rem; font-weight: 700; }
+  .kpi-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
+
+  .panel {
+    background: var(--card-bg); border: 1.5px solid var(--border); border-radius: var(--radius);
+    padding: 24px; box-shadow: var(--shadow);
+  }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .panel-head h5 { font-family: 'Sora', sans-serif; font-weight: 700; font-size: 1.02rem; margin: 0; }
+
+  /* ── TABLE ── */
+  .table-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+  .search-box { position: relative; flex: 1; min-width: 220px; }
+  .search-box input { padding-left: 38px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 0.88rem; }
+  .search-box .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-light); }
+  .filter-select { border: 1.5px solid var(--border); border-radius: 9px; font-size: 0.85rem; padding: 8px 12px; min-width: 140px; }
+
+  table.enq-table { font-size: 0.87rem; }
+  table.enq-table thead th { border-bottom: 2px solid var(--border); color: var(--text-muted); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; padding: 10px 12px; white-space: nowrap; }
+  table.enq-table tbody td { padding: 12px; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
+  table.enq-table tbody tr:hover { background: var(--primary-light); }
+  .name-cell { font-weight: 600; }
+  .sub-cell { font-size: 0.78rem; color: var(--text-muted); }
+
+  .status-badge { font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 5px; border: none; cursor: pointer; }
+  .status-new { background: var(--orange-light); color: #b45309; }
+  .status-contacted { background: var(--primary-light); color: var(--primary-dark); }
+  .status-closed { background: var(--green-light); color: #047857; }
+
+  .btn-icon-sm { border: 1.5px solid var(--border); background: white; width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+  .btn-icon-sm:hover { background: var(--primary-light); border-color: var(--primary); }
+  .btn-icon-sm.danger:hover { background: var(--red-light); border-color: var(--red); }
+
+  .empty-state { text-align: center; padding: 60px 20px; }
+  .empty-state .emoji { font-size: 3rem; margin-bottom: 12px; }
+  .empty-state h5 { font-family: 'Sora', sans-serif; font-weight: 700; margin-bottom: 6px; }
+  .empty-state p { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 18px; max-width: 420px; margin-left: auto; margin-right: auto; }
+
+  .btn-brand { background: linear-gradient(135deg, var(--primary), var(--accent)); border: none; color: white; font-weight: 700; border-radius: 9px; padding: 9px 20px; font-size: 0.87rem; }
+  .btn-brand:hover { color: white; filter: brightness(1.05); }
+  .btn-outline-brand { border: 1.5px solid var(--border); background: white; color: var(--primary-dark); font-weight: 600; border-radius: 9px; padding: 9px 20px; font-size: 0.87rem; }
+  .btn-outline-brand:hover { background: var(--primary-light); }
+
+  .page-link { color: var(--primary-dark); }
+  .page-item.active .page-link { background: var(--primary); border-color: var(--primary); }
+
+  .modal-content { border-radius: var(--radius); border: none; }
+  .detail-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label { color: var(--text-muted); font-weight: 600; }
+  .detail-value { text-align: right; max-width: 60%; }
+
+  .settings-section { margin-bottom: 28px; }
+  .settings-section h6 { font-family: 'Sora', sans-serif; font-weight: 700; margin-bottom: 14px; }
+  .danger-zone { border: 1.5px solid var(--red-light); background: #fff5f5; border-radius: var(--radius-sm); padding: 18px; }
+
+  .toast-container { z-index: 2000; }
+
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.show { transform: translateX(0); }
+    .main { margin-left: 0; }
+  }
+  .mobile-toggle { display: none; }
+  @media (max-width: 900px) {
+    .mobile-toggle { display: inline-flex; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+    </div>
+    Instavalue <span>SMS</span>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="sidebar-link active" data-tab="overview" onclick="switchTab('overview', this)"><span class="ic">📊</span> Overview</button>
+    <button class="sidebar-link" data-tab="enquiries" onclick="switchTab('enquiries', this)"><span class="ic">📥</span> Enquiries</button>
+    <button class="sidebar-link" data-tab="settings" onclick="switchTab('settings', this)"><span class="ic">⚙️</span> Settings</button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="sidebar-user-avatar" id="userAvatar">A</div>
+      <div>
+        <div class="sidebar-user-name" id="userNameLabel">admin</div>
+        <div class="sidebar-user-role">Administrator</div>
+      </div>
+    </div>
+    <button class="sidebar-link" onclick="logout()"><span class="ic">🚪</span> Log Out</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-outline-secondary mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')">☰</button>
+      <div>
+        <h1 id="pageTitle">Overview</h1>
+        <div class="topbar-sub">Enquiries submitted through your website's forms</div>
+      </div>
+    </div>
+    <button class="btn-refresh" onclick="refreshAll()">🔄 Refresh</button>
+  </div>
+
+  <div class="content">
+
+    <!-- OVERVIEW TAB -->
+    <div class="tab-pane active" id="tab-overview">
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:var(--primary-light); color:var(--primary-dark);">📬</div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+            <div class="kpi-label">Total Enquiries</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:var(--orange-light); color:#b45309;">🆕</div>
+            <div class="kpi-value" id="kpiNew">0</div>
+            <div class="kpi-label">New / Unread</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#ede9fe; color:#6d28d9;">💬</div>
+            <div class="kpi-value" id="kpiContacted">0</div>
+            <div class="kpi-label">Contacted</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:var(--green-light); color:#047857;">✅</div>
+            <div class="kpi-value" id="kpiClosed">0</div>
+            <div class="kpi-label">Closed</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="panel h-100">
+            <div class="panel-head"><h5>Enquiries by Service</h5></div>
+            <canvas id="serviceChart" height="220"></canvas>
+            <div id="chartEmpty" class="empty-state d-none">
+              <div class="emoji">📊</div>
+              <p>No enquiries yet — the chart will populate once submissions come in.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="panel h-100">
+            <div class="panel-head">
+              <h5>Recent Enquiries</h5>
+              <button class="btn-outline-brand" style="padding:6px 14px;font-size:0.8rem;" onclick="switchTabByName('enquiries')">View all →</button>
+            </div>
+            <div id="recentList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ENQUIRIES TAB -->
+    <div class="tab-pane" id="tab-enquiries">
+      <div class="panel">
+        <div class="table-toolbar">
+          <div class="search-box">
+            <span class="ic">🔍</span>
+            <input type="text" class="form-control" id="searchInput" placeholder="Search by name, email, phone or company..." oninput="renderTable()">
+          </div>
+          <select class="filter-select" id="statusFilter" onchange="renderTable()">
+            <option value="">All Statuses</option>
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="closed">Closed</option>
+          </select>
+          <select class="filter-select" id="serviceFilter" onchange="renderTable()">
+            <option value="">All Services</option>
+          </select>
+          <select class="filter-select" id="sortOrder" onchange="renderTable()">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+          </select>
+          <button class="btn-outline-brand" onclick="exportCSV()">⬇️ Export CSV</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table enq-table mb-0" id="enqTable">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)"></th>
+                <th>Contact</th>
+                <th>Company</th>
+                <th>Service</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="tableEmpty" class="empty-state d-none">
+          <div class="emoji">📭</div>
+          <h5>No enquiries found</h5>
+          <p>Once visitors submit the "Send Us an Enquiry" form on your website (in this same browser), they'll show up here automatically. You can also load sample data to preview the dashboard.</p>
+          <button class="btn-brand" onclick="loadSampleData()">Load Sample Data</button>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3" id="paginationWrap">
+          <div class="sub-cell" id="resultsCount"></div>
+          <nav><ul class="pagination pagination-sm mb-0" id="pagination"></ul></nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div class="tab-pane" id="tab-settings">
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="panel settings-section">
+            <h6>Change Login Credentials</h6>
+            <form onsubmit="return changeCredentials(event)">
+              <div class="mb-3">
+                <label class="form-label">New Username</label>
+                <input type="text" class="form-control" id="newUsername" placeholder="admin">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">New Password</label>
+                <input type="password" class="form-control" id="newPassword" placeholder="Leave blank to keep current password">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Confirm Current Password</label>
+                <input type="password" class="form-control" id="currentPasswordConfirm" placeholder="Required to save changes" required>
+              </div>
+              <button type="submit" class="btn-brand">Save Changes</button>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="panel settings-section">
+            <h6>About This Dashboard</h6>
+            <p class="sub-cell" style="font-size:0.85rem; line-height:1.7;">
+              This dashboard reads enquiries from your browser's <code>localStorage</code> under the key
+              <code>instavalue_enquiries</code> — the same key your website's contact and marketing forms write to.
+              No backend, database, or Firebase is used.
+            </p>
+            <p class="sub-cell" style="font-size:0.85rem; line-height:1.7;">
+              <b>Important:</b> because localStorage is per-browser and per-device, this dashboard only shows
+              enquiries submitted from the same browser it's opened in. To see enquiries from real site visitors
+              on other devices, you'd need a small backend (e.g. a simple database + API) to collect submissions
+              centrally — happy to help set that up if you need it.
+            </p>
+          </div>
+          <div class="panel">
+            <h6 class="text-danger">Danger Zone</h6>
+            <div class="danger-zone">
+              <p class="sub-cell mb-3">Permanently delete all stored enquiries from this browser. This cannot be undone.</p>
+              <button class="btn btn-danger btn-sm" onclick="clearAllEnquiries()">Delete All Enquiries</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title font-display">Enquiry Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="mainToast" class="toast align-items-center text-white bg-dark border-0" role="alert">
+    <div class="d-flex">
+      <div class="toast-body" id="toastBody">Done</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const ENQ_KEY = 'instavalue_enquiries';
+  const AUTH_KEY = 'instavalue_admin_auth';
+  const SESSION_KEY = 'instavalue_admin_session';
+  const PAGE_SIZE = 8;
+  let currentPage = 1;
+  let selectedIds = new Set();
+  let serviceChartInstance = null;
+
+  // ---------- AUTH GUARD ----------
+  (function guard() {
+    const session = JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || 'null');
+    if (!session || !session.loggedIn) {
+      window.location.href = 'login.html';
+      return;
+    }
+    const uname = session.username || 'admin';
+    document.getElementById('userNameLabel').textContent = uname;
+    document.getElementById('userAvatar').textContent = uname.charAt(0).toUpperCase();
+  })();
+
+  function logout() {
+    if (!confirm('Log out of the dashboard?')) return;
+    localStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
+    window.location.href = 'login.html';
+  }
+
+  // ---------- DATA HELPERS ----------
+  function getEnquiries() {
+    try { return JSON.parse(localStorage.getItem(ENQ_KEY) || '[]'); }
+    catch (e) { return []; }
+  }
+  function saveEnquiries(list) {
+    localStorage.setItem(ENQ_KEY, JSON.stringify(list));
+  }
+  function timestampFromId(id) {
+    const parts = (id || '').split('_');
+    const t = parseInt(parts[1], 10);
+    return isNaN(t) ? 0 : t;
+  }
+  function showToast(msg) {
+    document.getElementById('toastBody').textContent = msg;
+    new bootstrap.Toast(document.getElementById('mainToast')).show();
+  }
+
+  // ---------- TABS ----------
+  function switchTab(tab, el) {
+    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+    if (el) el.classList.add('active');
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    const titles = { overview: 'Overview', enquiries: 'Enquiries', settings: 'Settings' };
+    document.getElementById('pageTitle').textContent = titles[tab];
+    if (window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('show');
+    if (tab === 'overview') renderOverview();
+    if (tab === 'enquiries') renderTable();
+  }
+  function switchTabByName(tab) {
+    const btn = document.querySelector(`.sidebar-link[data-tab="${tab}"]`);
+    switchTab(tab, btn);
+  }
+
+  // ---------- OVERVIEW ----------
+  function renderOverview() {
+    const list = getEnquiries();
+    document.getElementById('kpiTotal').textContent = list.length;
+    document.getElementById('kpiNew').textContent = list.filter(e => e.status === 'new').length;
+    document.getElementById('kpiContacted').textContent = list.filter(e => e.status === 'contacted').length;
+    document.getElementById('kpiClosed').textContent = list.filter(e => e.status === 'closed').length;
+
+    // Service breakdown chart
+    const counts = {};
+    list.forEach(e => { const s = e.service || 'Not specified'; counts[s] = (counts[s] || 0) + 1; });
+    const labels = Object.keys(counts);
+    const data = Object.values(counts);
+    const chartEmpty = document.getElementById('chartEmpty');
+    const canvas = document.getElementById('serviceChart');
+
+    if (list.length === 0) {
+      canvas.classList.add('d-none');
+      chartEmpty.classList.remove('d-none');
+      if (serviceChartInstance) { serviceChartInstance.destroy(); serviceChartInstance = null; }
+    } else {
+      canvas.classList.remove('d-none');
+      chartEmpty.classList.add('d-none');
+      if (serviceChartInstance) serviceChartInstance.destroy();
+      serviceChartInstance = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{
+            data,
+            backgroundColor: ['#0ea5e9','#06b6d4','#8b5cf6','#f59e0b','#10b981','#ef4444','#64748b'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } } },
+          cutout: '62%'
+        }
+      });
+    }
+
+    // Recent list (top 5 newest)
+    const sorted = [...list].sort((a, b) => timestampFromId(b.id) - timestampFromId(a.id)).slice(0, 5);
+    const recentEl = document.getElementById('recentList');
+    if (sorted.length === 0) {
+      recentEl.innerHTML = `<div class="empty-state"><div class="emoji">📭</div><p>No enquiries yet. They'll appear here as soon as someone submits your contact form.</p></div>`;
+    } else {
+      recentEl.innerHTML = sorted.map(e => `
+        <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid #f1f5f9;">
+          <div>
+            <div class="name-cell">${escapeHtml(e.fname)} ${escapeHtml(e.lname || '')}</div>
+            <div class="sub-cell">${escapeHtml(e.service || '—')} · ${escapeHtml(e.date || '')}</div>
+          </div>
+          ${statusBadge(e.status)}
+        </div>
+      `).join('');
+    }
+  }
+
+  // ---------- TABLE ----------
+  function populateServiceFilter() {
+    const list = getEnquiries();
+    const services = [...new Set(list.map(e => e.service).filter(Boolean))];
+    const sel = document.getElementById('serviceFilter');
+    const current = sel.value;
+    sel.innerHTML = '<option value="">All Services</option>' + services.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    sel.value = current;
+  }
+
+  function getFilteredList() {
+    let list = getEnquiries();
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    const service = document.getElementById('serviceFilter').value;
+    const sort = document.getElementById('sortOrder').value;
+
+    if (q) {
+      list = list.filter(e =>
+        `${e.fname} ${e.lname}`.toLowerCase().includes(q) ||
+        (e.email || '').toLowerCase().includes(q) ||
+        (e.phone || '').toLowerCase().includes(q) ||
+        (e.company || '').toLowerCase().includes(q)
+      );
+    }
+    if (status) list = list.filter(e => e.status === status);
+    if (service) list = list.filter(e => e.service === service);
+
+    list.sort((a, b) => sort === 'oldest'
+      ? timestampFromId(a.id) - timestampFromId(b.id)
+      : timestampFromId(b.id) - timestampFromId(a.id));
+
+    return list;
+  }
+
+  function renderTable() {
+    populateServiceFilter();
+    const filtered = getFilteredList();
+    const tbody = document.getElementById('tableBody');
+    const emptyEl = document.getElementById('tableEmpty');
+    const paginationWrap = document.getElementById('paginationWrap');
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      emptyEl.classList.remove('d-none');
+      paginationWrap.classList.add('d-none');
+      document.getElementById('resultsCount').textContent = '';
+      renderPagination(0);
+      return;
+    }
+    emptyEl.classList.add('d-none');
+    paginationWrap.classList.remove('d-none');
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const pageItems = filtered.slice(start, start + PAGE_SIZE);
+
+    tbody.innerHTML = pageItems.map(e => `
+      <tr>
+        <td><input type="checkbox" class="row-check" value="${e.id}" ${selectedIds.has(e.id) ? 'checked' : ''} onchange="toggleRowSelect('${e.id}', this)"></td>
+        <td>
+          <div class="name-cell">${escapeHtml(e.fname)} ${escapeHtml(e.lname || '')}</div>
+          <div class="sub-cell">${escapeHtml(e.email || '')}</div>
+          <div class="sub-cell">${escapeHtml(e.phone || '')}</div>
+        </td>
+        <td>${escapeHtml(e.company || '—')}</td>
+        <td>${escapeHtml(e.service || '—')}</td>
+        <td class="sub-cell">${escapeHtml(e.date || '')}</td>
+        <td>
+          <select class="status-badge status-${e.status}" onchange="updateStatus('${e.id}', this.value)">
+            <option value="new" ${e.status === 'new' ? 'selected' : ''}>New</option>
+            <option value="contacted" ${e.status === 'contacted' ? 'selected' : ''}>Contacted</option>
+            <option value="closed" ${e.status === 'closed' ? 'selected' : ''}>Closed</option>
+          </select>
+        </td>
+        <td class="text-end">
+          <button class="btn-icon-sm" onclick="viewDetail('${e.id}')" title="View">👁️</button>
+          <button class="btn-icon-sm danger" onclick="deleteEnquiry('${e.id}')" title="Delete">🗑️</button>
+        </td>
+      </tr>
+    `).join('');
+
+    document.getElementById('resultsCount').textContent = `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length}`;
+    renderPagination(totalPages);
+    document.getElementById('selectAll').checked = false;
+  }
+
+  function renderPagination(totalPages) {
+    const pag = document.getElementById('pagination');
+    if (totalPages <= 1) { pag.innerHTML = ''; return; }
+    let html = '';
+    for (let i = 1; i <= totalPages; i++) {
+      html += `<li class="page-item ${i === currentPage ? 'active' : ''}"><button class="page-link" onclick="goToPage(${i})">${i}</button></li>`;
+    }
+    pag.innerHTML = html;
+  }
+  function goToPage(p) { currentPage = p; renderTable(); }
+
+  function statusBadge(status) {
+    const map = { new: ['New', 'status-new'], contacted: ['Contacted', 'status-contacted'], closed: ['Closed', 'status-closed'] };
+    const [label, cls] = map[status] || map.new;
+    return `<span class="status-badge ${cls}" style="cursor:default;">${label}</span>`;
+  }
+
+  function updateStatus(id, newStatus) {
+    const list = getEnquiries();
+    const idx = list.findIndex(e => e.id === id);
+    if (idx === -1) return;
+    list[idx].status = newStatus;
+    saveEnquiries(list);
+    renderTable();
+    renderOverview();
+    showToast('Status updated');
+  }
+
+  function deleteEnquiry(id) {
+    if (!confirm('Delete this enquiry? This cannot be undone.')) return;
+    const list = getEnquiries().filter(e => e.id !== id);
+    saveEnquiries(list);
+    selectedIds.delete(id);
+    renderTable();
+    renderOverview();
+    showToast('Enquiry deleted');
+  }
+
+  function viewDetail(id) {
+    const e = getEnquiries().find(x => x.id === id);
+    if (!e) return;
+    const body = document.getElementById('detailBody');
+    body.innerHTML = `
+      <div class="detail-row"><span class="detail-label">Name</span><span class="detail-value">${escapeHtml(e.fname)} ${escapeHtml(e.lname || '')}</span></div>
+      <div class="detail-row"><span class="detail-label">Company</span><span class="detail-value">${escapeHtml(e.company || '—')}</span></div>
+      <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">${escapeHtml(e.email || '—')}</span></div>
+      <div class="detail-row"><span class="detail-label">Phone</span><span class="detail-value">${escapeHtml(e.phone || '—')}</span></div>
+      <div class="detail-row"><span class="detail-label">Service</span><span class="detail-value">${escapeHtml(e.service || '—')}</span></div>
+      <div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">${escapeHtml(e.date || '—')}</span></div>
+      <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value">${statusBadge(e.status)}</span></div>
+      <div class="detail-row" style="display:block;"><span class="detail-label d-block mb-1">Message</span><span class="detail-value d-block text-start" style="max-width:100%;">${escapeHtml(e.message || '—')}</span></div>
+    `;
+    new bootstrap.Modal(document.getElementById('detailModal')).show();
+  }
+
+  function toggleRowSelect(id, el) {
+    if (el.checked) selectedIds.add(id); else selectedIds.delete(id);
+  }
+  function toggleSelectAll(el) {
+    document.querySelectorAll('.row-check').forEach(cb => {
+      cb.checked = el.checked;
+      if (el.checked) selectedIds.add(cb.value); else selectedIds.delete(cb.value);
+    });
+  }
+
+  function exportCSV() {
+    const list = getFilteredList();
+    if (list.length === 0) { showToast('Nothing to export'); return; }
+    const headers = ['First Name','Last Name','Company','Email','Phone','Service','Message','Status','Date'];
+    const rows = list.map(e => [e.fname, e.lname, e.company, e.email, e.phone, e.service, (e.message || '').replace(/\n/g, ' '), e.status, e.date]);
+    let csv = headers.join(',') + '\n';
+    rows.forEach(r => {
+      csv += r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',') + '\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `instavalue_enquiries_${Date.now()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV exported');
+  }
+
+  function loadSampleData() {
+    const services = ['WhatsApp Business API', 'Transactional Bulk SMS / OTPs', 'Promotional Bulk SMS Campaigns', 'Rich Communication Service (RCS) Messaging', 'Voice Call Solutions & IVR'];
+    const names = [['Rahul','Sharma'], ['Priya','Nair'], ['Amit','Verma'], ['Sneha','Kulkarni'], ['Vikram','Joshi'], ['Anjali','Desai']];
+    const statuses = ['new', 'contacted', 'closed'];
+    const sample = names.map(([fname, lname], i) => ({
+      id: 'enq_' + (Date.now() - i * 3600000) + '_' + Math.random().toString(36).slice(2, 7),
+      fname, lname,
+      company: `${fname} Enterprises`,
+      email: `${fname.toLowerCase()}.${lname.toLowerCase()}@example.com`,
+      phone: `+91 9${Math.floor(100000000 + Math.random() * 899999999)}`,
+      service: services[i % services.length],
+      message: 'Interested in learning more about pricing and setup for our business.',
+      status: statuses[i % statuses.length],
+      date: new Date(Date.now() - i * 3600000).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })
+    }));
+    saveEnquiries(sample);
+    renderTable();
+    renderOverview();
+    showToast('Sample data loaded');
+  }
+
+  function clearAllEnquiries() {
+    if (!confirm('This will permanently delete ALL enquiries from this browser. Continue?')) return;
+    saveEnquiries([]);
+    selectedIds.clear();
+    renderTable();
+    renderOverview();
+    showToast('All enquiries cleared');
+  }
+
+  // ---------- SETTINGS ----------
+  function changeCredentials(e) {
+    e.preventDefault();
+    const stored = JSON.parse(localStorage.getItem(AUTH_KEY) || '{}');
+    const currentPwd = document.getElementById('currentPasswordConfirm').value;
+    if (currentPwd !== stored.password) {
+      showToast('Current password is incorrect');
+      return false;
+    }
+    const newUsername = document.getElementById('newUsername').value.trim() || stored.username;
+    const newPassword = document.getElementById('newPassword').value.trim() || stored.password;
+    localStorage.setItem(AUTH_KEY, JSON.stringify({ username: newUsername, password: newPassword }));
+    document.getElementById('userNameLabel').textContent = newUsername;
+    document.getElementById('userAvatar').textContent = newUsername.charAt(0).toUpperCase();
+    document.getElementById('currentPasswordConfirm').value = '';
+    document.getElementById('newPassword').value = '';
+    showToast('Login credentials updated');
+    return false;
+  }
+
+  // ---------- UTIL ----------
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function refreshAll() {
+    renderOverview();
+    renderTable();
+    showToast('Refreshed');
+  }
+
+  // ---------- INIT ----------
+  renderOverview();
+  renderTable();
+
+  // Live-update if enquiries change in another tab (e.g. the site is open alongside the dashboard)
+  window.addEventListener('storage', (e) => {
+    if (e.key === ENQ_KEY) { renderOverview(); renderTable(); }
+  });
+</script>
+
+</body>
+</html>
